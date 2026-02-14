@@ -1,0 +1,11 @@
+# Binaries
+order-service
+analytics-service
+notification-service
+
+# IDE
+.idea/
+.vscode/
+
+# OS
+.DS_Store
