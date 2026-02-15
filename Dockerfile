@@ -1,5 +1,5 @@
 # ── Build stage ──────────────────────────────────────────
-FROM golang:1.22-alpine AS builder
+FROM golang:1.24-alpine AS builder
 
 ARG SERVICE
 
@@ -11,8 +11,8 @@ RUN go mod download
 
 COPY . .
 
-# Build the specified service
-RUN CGO_ENABLED=0 GOOS=linux go build -o /app/service ./cmd/${SERVICE}
+# Build the specified service (e.g. order_service, analytics_service, notification_service)
+RUN CGO_ENABLED=0 GOOS=linux go build -o /app/service ./${SERVICE}/cmd
 
 # ── Runtime stage ────────────────────────────────────────
 FROM alpine:3.19

@@ -1,4 +1,4 @@
-package notificationservice
+package handler
 
 import (
 	"context"
@@ -9,7 +9,7 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/even-driven-demo/internal/events"
+	"github.com/even-driven-demo/notification_service/internal/pkg/events"
 )
 
 // Handler processes events for the notification service.

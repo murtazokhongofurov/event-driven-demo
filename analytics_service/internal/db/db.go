@@ -1,6 +1,7 @@
-package analyticsservice
+package db
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -31,23 +32,22 @@ func NewClickHouseDB(addr string) (*ClickHouseDB, error) {
 		return nil, fmt.Errorf("clickhouse open: %w", err)
 	}
 
-	// Wait for readiness
 	for i := 0; i < 30; i++ {
-		if err := conn.Ping(nil); err == nil {
+		if err := conn.Ping(context.TODO()); err == nil {
 			break
 		}
 		log.Printf("[CLICKHOUSE] waiting for ClickHouse... (%d/30)", i+1)
 		time.Sleep(time.Second)
 	}
 
-	db := &ClickHouseDB{conn: conn}
-	if err := db.migrate(); err != nil {
+	d := &ClickHouseDB{conn: conn}
+	if err := d.migrate(); err != nil {
 		return nil, err
 	}
-	return db, nil
+	return d, nil
 }
 
-func (db *ClickHouseDB) migrate() error {
+func (d *ClickHouseDB) migrate() error {
 	query := `
 	CREATE TABLE IF NOT EXISTS order_events (
 		event_id   UUID,
@@ -60,7 +60,7 @@ func (db *ClickHouseDB) migrate() error {
 	) ENGINE = MergeTree()
 	ORDER BY (occurred_at, event_id)
 	`
-	if err := db.conn.Exec(nil, query); err != nil {
+	if err := d.conn.Exec(context.TODO(), query); err != nil {
 		return fmt.Errorf("clickhouse migrate: %w", err)
 	}
 	log.Println("[CLICKHOUSE] migration complete")
@@ -68,15 +68,15 @@ func (db *ClickHouseDB) migrate() error {
 }
 
 // InsertOrderEvent inserts an analytics event row.
-func (db *ClickHouseDB) InsertOrderEvent(eventID, eventType string, orderID, userID uint64, status string, occurredAt time.Time) error {
+func (d *ClickHouseDB) InsertOrderEvent(eventID, eventType string, orderID, userID uint64, status string, occurredAt time.Time) error {
 	query := `INSERT INTO order_events (event_id, event_type, order_id, user_id, status, occurred_at) VALUES (?, ?, ?, ?, ?, ?)`
-	if err := db.conn.Exec(nil, query, eventID, eventType, orderID, userID, status, occurredAt); err != nil {
+	if err := d.conn.Exec(context.TODO(), query, eventID, eventType, orderID, userID, status, occurredAt); err != nil {
 		return fmt.Errorf("insert order event: %w", err)
 	}
 	return nil
 }
 
 // Close closes the ClickHouse connection.
-func (db *ClickHouseDB) Close() error {
-	return db.conn.Close()
+func (d *ClickHouseDB) Close() error {
+	return d.conn.Close()
 }

@@ -1,4 +1,4 @@
-package analyticsservice
+package handler
 
 import (
 	"context"
@@ -6,17 +6,18 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/even-driven-demo/internal/events"
+	"github.com/even-driven-demo/analytics_service/internal/db"
+	"github.com/even-driven-demo/analytics_service/internal/pkg/events"
 )
 
 // Handler processes events for the analytics service.
 type Handler struct {
-	db *ClickHouseDB
+	db *db.ClickHouseDB
 }
 
 // NewHandler creates a new analytics handler.
-func NewHandler(db *ClickHouseDB) *Handler {
-	return &Handler{db: db}
+func NewHandler(database *db.ClickHouseDB) *Handler {
+	return &Handler{db: database}
 }
 
 // HandleEvent processes a single event.
@@ -58,7 +59,7 @@ func (h *Handler) handleOrderStatusUpdated(event *events.Event) error {
 		event.EventID,
 		event.EventType,
 		uint64(payload.OrderID),
-		0, // user_id not in status update payload
+		0,
 		payload.NewStatus,
 		event.OccurredAt,
 	)

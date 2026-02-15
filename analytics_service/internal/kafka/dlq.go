@@ -6,7 +6,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/even-driven-demo/internal/events"
+	"github.com/even-driven-demo/analytics_service/internal/pkg/events"
 	kafkago "github.com/segmentio/kafka-go"
 )
 

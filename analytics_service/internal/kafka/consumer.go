@@ -6,9 +6,9 @@ import (
 	"log"
 	"time"
 
-	"github.com/even-driven-demo/internal/dedupe"
-	"github.com/even-driven-demo/internal/events"
-	"github.com/even-driven-demo/internal/metrics"
+	"github.com/even-driven-demo/analytics_service/internal/dedupe"
+	"github.com/even-driven-demo/analytics_service/internal/metrics"
+	"github.com/even-driven-demo/analytics_service/internal/pkg/events"
 	kafkago "github.com/segmentio/kafka-go"
 )
 
@@ -60,11 +60,8 @@ func NewConsumer(brokers []string, topic, groupID, consumerName string, dedup *d
 	}
 }
 
-// backoff returns the duration to wait for the given retry attempt (exponential backoff).
 func backoff(attempt int) time.Duration {
-	// 1s, 2s, 4s, 8s, 16s
-	d := time.Second * time.Duration(1<<uint(attempt))
-	return d
+	return time.Second * time.Duration(1<<uint(attempt))
 }
 
 // Start begins consuming messages and processing them with the handler.

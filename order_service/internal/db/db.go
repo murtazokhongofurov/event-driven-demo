@@ -1,4 +1,4 @@
-package orderservice
+package db
 
 import (
 	"database/sql"
@@ -33,7 +33,6 @@ func NewDB(dsn string) (*DB, error) {
 		return nil, fmt.Errorf("open postgres: %w", err)
 	}
 
-	// Wait for readiness
 	for i := 0; i < 30; i++ {
 		if err := conn.Ping(); err == nil {
 			break
@@ -46,14 +45,14 @@ func NewDB(dsn string) (*DB, error) {
 		return nil, fmt.Errorf("ping postgres: %w", err)
 	}
 
-	db := &DB{conn: conn}
-	if err := db.migrate(); err != nil {
+	d := &DB{conn: conn}
+	if err := d.migrate(); err != nil {
 		return nil, err
 	}
-	return db, nil
+	return d, nil
 }
 
-func (db *DB) migrate() error {
+func (d *DB) migrate() error {
 	query := `
 	CREATE TABLE IF NOT EXISTS orders (
 		id BIGSERIAL PRIMARY KEY,
@@ -65,7 +64,7 @@ func (db *DB) migrate() error {
 		created_at TIMESTAMP NOT NULL DEFAULT NOW(),
 		updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 	);`
-	_, err := db.conn.Exec(query)
+	_, err := d.conn.Exec(query)
 	if err != nil {
 		return fmt.Errorf("migrate: %w", err)
 	}
@@ -74,7 +73,7 @@ func (db *DB) migrate() error {
 }
 
 // CreateOrder inserts a new order and returns it.
-func (db *DB) CreateOrder(userID, totalAmount int64) (*Order, error) {
+func (d *DB) CreateOrder(userID, totalAmount int64) (*Order, error) {
 	order := &Order{
 		UserID:      userID,
 		TotalAmount: totalAmount,
@@ -83,7 +82,7 @@ func (db *DB) CreateOrder(userID, totalAmount int64) (*Order, error) {
 		Version:     1,
 	}
 
-	err := db.conn.QueryRow(
+	err := d.conn.QueryRow(
 		`INSERT INTO orders (user_id, total_amount, currency, status, version, created_at, updated_at)
 		 VALUES ($1, $2, $3, $4, $5, NOW(), NOW())
 		 RETURNING id, created_at, updated_at`,
@@ -96,35 +95,9 @@ func (db *DB) CreateOrder(userID, totalAmount int64) (*Order, error) {
 	return order, nil
 }
 
-// UpdateOrderStatus updates the status and increments the version. Returns old status.
-func (db *DB) UpdateOrderStatus(id int64, newStatus string) (*Order, string, error) {
-	var order Order
-	var oldStatus string
-
-	err := db.conn.QueryRow(
-		`UPDATE orders SET status = $1, version = version + 1, updated_at = NOW()
-		 WHERE id = $2
-		 RETURNING id, user_id, total_amount, currency, status, version, created_at, updated_at`,
-		newStatus, id,
-	).Scan(&order.ID, &order.UserID, &order.TotalAmount, &order.Currency, &order.Status, &order.Version, &order.CreatedAt, &order.UpdatedAt)
-
-	if err != nil {
-		return nil, "", fmt.Errorf("update order status: %w", err)
-	}
-
-	// Get old status (version - 1 means it was the previous status)
-	err = db.conn.QueryRow(`SELECT status FROM orders WHERE id = $1`, id).Scan(&oldStatus)
-	if err != nil {
-		oldStatus = "UNKNOWN"
-	}
-
-	// Since we already updated, oldStatus is now the new status. We need a different approach: query first, then update.
-	return &order, oldStatus, nil
-}
-
-// UpdateOrderStatusSafe first reads the old status, then updates.
-func (db *DB) UpdateOrderStatusSafe(id int64, newStatus string) (*Order, string, error) {
-	tx, err := db.conn.Begin()
+// UpdateOrderStatusSafe first reads the old status in a transaction, then updates.
+func (d *DB) UpdateOrderStatusSafe(id int64, newStatus string) (*Order, string, error) {
+	tx, err := d.conn.Begin()
 	if err != nil {
 		return nil, "", fmt.Errorf("begin tx: %w", err)
 	}
@@ -155,9 +128,9 @@ func (db *DB) UpdateOrderStatusSafe(id int64, newStatus string) (*Order, string,
 }
 
 // GetOrder retrieves an order by ID.
-func (db *DB) GetOrder(id int64) (*Order, error) {
+func (d *DB) GetOrder(id int64) (*Order, error) {
 	var order Order
-	err := db.conn.QueryRow(
+	err := d.conn.QueryRow(
 		`SELECT id, user_id, total_amount, currency, status, version, created_at, updated_at
 		 FROM orders WHERE id = $1`, id,
 	).Scan(&order.ID, &order.UserID, &order.TotalAmount, &order.Currency, &order.Status, &order.Version, &order.CreatedAt, &order.UpdatedAt)
@@ -168,6 +141,6 @@ func (db *DB) GetOrder(id int64) (*Order, error) {
 }
 
 // Close closes the database connection.
-func (db *DB) Close() error {
-	return db.conn.Close()
+func (d *DB) Close() error {
+	return d.conn.Close()
 }

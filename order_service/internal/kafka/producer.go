@@ -4,7 +4,7 @@ import (
 	"context"
 	"log"
 
-	"github.com/even-driven-demo/internal/events"
+	"github.com/even-driven-demo/order_service/internal/pkg/events"
 	kafkago "github.com/segmentio/kafka-go"
 )
 

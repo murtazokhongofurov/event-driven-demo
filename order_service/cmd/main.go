@@ -5,8 +5,9 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/even-driven-demo/internal/kafka"
-	"github.com/even-driven-demo/internal/orderservice"
+	"github.com/even-driven-demo/order_service/internal/db"
+	"github.com/even-driven-demo/order_service/internal/handler"
+	"github.com/even-driven-demo/order_service/internal/kafka"
 	"github.com/gorilla/mux"
 )
 
@@ -21,26 +22,22 @@ func main() {
 	log.SetFlags(log.LstdFlags | log.Lshortfile)
 	log.Println("[ORDER-SERVICE] starting...")
 
-	// Config from env
 	pgDSN := getEnv("POSTGRES_DSN", "postgres://postgres:postgres@localhost:5432/orders?sslmode=disable")
 	kafkaBrokers := getEnv("KAFKA_BROKERS", "localhost:9092")
 	port := getEnv("PORT", "8080")
 
-	// Connect to PostgreSQL
-	db, err := orderservice.NewDB(pgDSN)
+	database, err := db.NewDB(pgDSN)
 	if err != nil {
 		log.Fatalf("[ORDER-SERVICE] failed to connect DB: %v", err)
 	}
-	defer db.Close()
+	defer database.Close()
 
-	// Create Kafka producer
 	producer := kafka.NewProducer([]string{kafkaBrokers}, "orders.events")
 	defer producer.Close()
 
-	// Setup HTTP routes
-	handler := orderservice.NewHandler(db, producer)
+	h := handler.NewHandler(database, producer)
 	r := mux.NewRouter()
-	handler.RegisterRoutes(r)
+	h.RegisterRoutes(r)
 
 	log.Printf("[ORDER-SERVICE] listening on :%s", port)
 	if err := http.ListenAndServe(":"+port, r); err != nil {

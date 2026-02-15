@@ -1,4 +1,4 @@
-package orderservice
+package handler
 
 import (
 	"context"
@@ -8,20 +8,21 @@ import (
 	"net/http"
 	"strconv"
 
-	"github.com/even-driven-demo/internal/events"
-	"github.com/even-driven-demo/internal/kafka"
+	"github.com/even-driven-demo/order_service/internal/db"
+	"github.com/even-driven-demo/order_service/internal/kafka"
+	"github.com/even-driven-demo/order_service/internal/pkg/events"
 	"github.com/gorilla/mux"
 )
 
 // Handler holds dependencies for HTTP handlers.
 type Handler struct {
-	db       *DB
+	db       *db.DB
 	producer *kafka.Producer
 }
 
 // NewHandler creates a new Handler.
-func NewHandler(db *DB, producer *kafka.Producer) *Handler {
-	return &Handler{db: db, producer: producer}
+func NewHandler(database *db.DB, producer *kafka.Producer) *Handler {
+	return &Handler{db: database, producer: producer}
 }
 
 // RegisterRoutes registers all routes on the given router.
