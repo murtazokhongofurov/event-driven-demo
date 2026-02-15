@@ -15,11 +15,13 @@ type ClickHouseDB struct {
 }
 
 // NewClickHouseDB connects to ClickHouse and ensures the table exists.
-func NewClickHouseDB(addr string) (*ClickHouseDB, error) {
+func NewClickHouseDB(addr, user, password, database string) (*ClickHouseDB, error) {
 	conn, err := clickhouse.Open(&clickhouse.Options{
 		Addr: []string{addr},
 		Auth: clickhouse.Auth{
-			Database: "default",
+			Database: database,
+			Username: user,
+			Password: password,
 		},
 		Settings: clickhouse.Settings{
 			"max_execution_time": 60,

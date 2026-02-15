@@ -59,11 +59,15 @@ services:
 
   clickhouse:
     image: clickhouse/clickhouse-server:23.8
+    environment:
+      CLICKHOUSE_USER: analytics
+      CLICKHOUSE_PASSWORD: analytics_pass
+      CLICKHOUSE_DB: analytics
     ports:
       - "8123:8123"
       - "9000:9000"
     healthcheck:
-      test: [ "CMD", "clickhouse-client", "--query", "SELECT 1" ]
+      test: [ "CMD", "clickhouse-client", "--user", "analytics", "--password", "analytics_pass", "--query", "SELECT 1" ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -107,6 +111,9 @@ services:
         SERVICE: analytics_service
     environment:
       CLICKHOUSE_ADDR: "clickhouse:9000"
+      CLICKHOUSE_USER: "analytics"
+      CLICKHOUSE_PASSWORD: "analytics_pass"
+      CLICKHOUSE_DB: "analytics"
       KAFKA_BROKERS: "kafka:29092"
       REDIS_ADDR: "redis:6379"
     depends_on:

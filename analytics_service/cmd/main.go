@@ -26,10 +26,13 @@ func main() {
 	log.Println("[ANALYTICS-SERVICE] starting...")
 
 	clickhouseAddr := getEnv("CLICKHOUSE_ADDR", "localhost:9000")
+	clickhouseUser := getEnv("CLICKHOUSE_USER", "default")
+	clickhousePass := getEnv("CLICKHOUSE_PASSWORD", "")
+	clickhouseDB := getEnv("CLICKHOUSE_DB", "default")
 	kafkaBrokers := getEnv("KAFKA_BROKERS", "localhost:9092")
 	redisAddr := getEnv("REDIS_ADDR", "localhost:6379")
 
-	chDB, err := db.NewClickHouseDB(clickhouseAddr)
+	chDB, err := db.NewClickHouseDB(clickhouseAddr, clickhouseUser, clickhousePass, clickhouseDB)
 	if err != nil {
 		log.Fatalf("[ANALYTICS-SERVICE] failed to connect ClickHouse: %v", err)
 	}
